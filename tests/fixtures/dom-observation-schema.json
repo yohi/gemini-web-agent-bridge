@@ -13,6 +13,7 @@
     "completion",
     "composer",
     "documentTargeting",
+    "manualSend",
     "protocol",
     "syntheticCases"
   ],
@@ -80,6 +81,7 @@
       "additionalProperties": false,
       "required": [
         "strictSelector",
+        "composerStatus",
         "strictMatchCount",
         "contenteditableCount",
         "sendCandidates",
@@ -89,6 +91,7 @@
         "actionTaken"
       ],
       "properties": {
+        "composerStatus": { "enum": ["PROVEN", "BLOCKED"] },
         "strictSelector": {
           "const": "rich-textarea [role=\"textbox\"][contenteditable=\"true\"]"
         },
@@ -109,6 +112,24 @@
         "documentId": { "type": ["string", "null"] },
         "source": { "enum": ["BROWSER_SENDER_METADATA", "UNPROVEN"] },
         "status": { "enum": ["PROVEN", "UNPROVEN"] }
+      }
+    },
+    "manualSend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "evidenceSource",
+        "syntheticPredicateSatisfied",
+        "actualBridgeClickAllowed",
+        "bridgePublicationObserved"
+      ],
+      "properties": {
+        "status": { "enum": ["BLOCKED", "UNPROVEN"] },
+        "evidenceSource": { "const": "SYNTHETIC_FIXTURE" },
+        "syntheticPredicateSatisfied": { "type": "boolean" },
+        "actualBridgeClickAllowed": { "const": false },
+        "bridgePublicationObserved": { "const": false }
       }
     },
     "protocol": {

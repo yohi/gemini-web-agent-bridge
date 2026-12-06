@@ -32,15 +32,18 @@ The four contracts are implemented in their authorized spec files:
   uses only the strict selector
   `rich-textarea [role="textbox"][contenteditable="true"]`, requires exactly
   one match and the observed two contenteditable elements, and blocks absence,
-  multiplicity, or count drift. It reports Send/Stop candidates without action;
-  duplicate Send candidates are blocked.
+  multiplicity, or count drift. It reports distinct composer and aggregate
+  statuses; an ambiguous Send candidate blocks the aggregate and a missing Send
+  candidate leaves it `UNPROVEN`. Send/Stop candidates are observed without
+  action.
 - `probeDocumentTargeting()` and `probeManualSendCausality()` in
   `tests/browser/probes/send.spec.ts` keep browser sender metadata distinct from
   DOM evidence. Missing browser `documentId` remains `UNPROVEN`; no DOM value
   is used to create one. Manual-send correlation is an offline evidence
-  assessment requiring one trusted click on the unique Send candidate before
-  exactly one visible user turn; it does not itself capture a live event or
-  authorize bridge sending.
+  synthetic predicate assessment requiring input values to describe one trusted
+  click on the unique Send candidate before exactly one visible user turn. Its
+  output is explicitly `SYNTHETIC_FIXTURE`; a matching predicate remains
+  `UNPROVEN` and does not capture a live event or authorize bridge sending.
 
 `tests/fixtures/dom-observation-schema.json` defines synthetic-only,
 non-authoritative observation fields and refusal/unproven cases. It explicitly

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 type ComposerObservation = {
   status: 'PROVEN' | 'BLOCKED' | 'UNPROVEN';
+  composerStatus: 'PROVEN' | 'BLOCKED';
   strictMatchCount: number;
   contenteditableCount: number;
   composer: Element | null;
@@ -34,9 +35,16 @@ export function probeComposerSendControl(_document: Document): ComposerObservati
     : sendCandidates > 1
       ? 'BLOCKED'
       : 'UNPROVEN';
+  const composerStatus = unique ? 'PROVEN' : 'BLOCKED';
+  const status = composerStatus === 'BLOCKED' || sendControlStatus === 'BLOCKED'
+    ? 'BLOCKED'
+    : sendControlStatus === 'UNPROVEN'
+      ? 'UNPROVEN'
+      : 'PROVEN';
 
   return {
-    status: unique ? 'PROVEN' : 'BLOCKED',
+    status,
+    composerStatus,
     strictMatchCount: strictMatches.length,
     contenteditableCount: editableElements.length,
     composer: unique ? strictMatches[0] ?? null : null,
@@ -44,7 +52,13 @@ export function probeComposerSendControl(_document: Document): ComposerObservati
     sendControlStatus,
     stopCandidates,
     actionTaken: false,
-    reason: unique ? 'STRICT_COMPOSER_UNIQUE' : 'COMPOSER_ABSENT_AMBIGUOUS_OR_DOM_DRIFT'
+    reason: !unique
+      ? 'COMPOSER_ABSENT_AMBIGUOUS_OR_DOM_DRIFT'
+      : sendControlStatus === 'BLOCKED'
+        ? 'SEND_CONTROL_AMBIGUOUS'
+        : sendControlStatus === 'UNPROVEN'
+          ? 'SEND_CONTROL_UNPROVEN'
+          : 'COMPOSER_AND_SEND_CONTROL_UNIQUE'
   };
 }
 
@@ -150,7 +164,23 @@ describe('probeComposerSendControl', () => {
       element('button', { title: 'Send' })
     ]));
 
-    expect(result.status).toBe('PROVEN');
+    expect(result.status).toBe('BLOCKED');
+    expect(result.composerStatus).toBe('PROVEN');
     expect(result.sendControlStatus).toBe('BLOCKED');
+  });
+
+  it('does not mark the aggregate PROVEN when no Send candidate is observable', () => {
+    const result = probeComposerSendControl(syntheticDocument([
+      element('div', {
+        'inside-rich-textarea': 'true',
+        role: 'textbox',
+        contenteditable: 'true'
+      }),
+      element('div', { contenteditable: 'true' })
+    ]));
+
+    expect(result.composerStatus).toBe('PROVEN');
+    expect(result.sendControlStatus).toBe('UNPROVEN');
+    expect(result.status).toBe('UNPROVEN');
   });
 });

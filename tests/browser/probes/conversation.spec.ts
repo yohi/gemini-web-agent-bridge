@@ -143,6 +143,12 @@ describe('synthetic DOM fixture contract', () => {
       properties?: {
         evidenceSource?: { const?: string };
         actualBridgeClickAllowed?: { const?: boolean };
+        manualSend?: {
+          properties?: {
+            status?: { enum?: string[] };
+            evidenceSource?: { const?: string };
+          };
+        };
         syntheticCases?: {
           default?: Array<{ case: string; expected: string }>;
         };
@@ -153,6 +159,12 @@ describe('synthetic DOM fixture contract', () => {
 
     expect(schema.properties?.evidenceSource?.const).toBe('SYNTHETIC_FIXTURE');
     expect(schema.properties?.actualBridgeClickAllowed?.const).toBe(false);
+    expect(schema.properties?.manualSend?.properties?.status?.enum).toEqual([
+      'BLOCKED',
+      'UNPROVEN'
+    ]);
+    expect(schema.properties?.manualSend?.properties?.evidenceSource?.const)
+      .toBe('SYNTHETIC_FIXTURE');
     expect(caseNames).toEqual(expect.arrayContaining([
       'multiple-composers',
       'composer-absent',

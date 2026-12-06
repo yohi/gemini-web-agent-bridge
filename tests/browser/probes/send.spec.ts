@@ -8,7 +8,9 @@ type DocumentTargetingObservation = {
 };
 
 type ManualSendObservation = {
-  status: 'PROVEN' | 'BLOCKED' | 'UNPROVEN';
+  status: 'BLOCKED' | 'UNPROVEN';
+  evidenceSource: 'SYNTHETIC_FIXTURE';
+  syntheticPredicateSatisfied: boolean;
   trustedManualClickCount: number;
   userTurnDelta: number;
   actualBridgeClickAllowed: false;
@@ -47,11 +49,15 @@ export function probeManualSendCausality(input: {
   const matched = validCounts &&
     input.trustedManualClickCount === 1 &&
     userTurnDelta === 1 &&
-    input.clickTargetWasUniqueSendCandidate &&
-    input.clickPrecededUserTurn;
+    input.clickTargetWasUniqueSendCandidate === true &&
+    input.clickPrecededUserTurn === true;
 
   return {
-    status: matched ? 'PROVEN' : validCounts ? 'BLOCKED' : 'UNPROVEN',
+    // This helper evaluates only supplied fixture values. It cannot prove that
+    // a live browser event occurred or that caller-asserted provenance is real.
+    status: validCounts && !matched ? 'BLOCKED' : 'UNPROVEN',
+    evidenceSource: 'SYNTHETIC_FIXTURE',
+    syntheticPredicateSatisfied: matched,
     trustedManualClickCount: input.trustedManualClickCount,
     userTurnDelta,
     actualBridgeClickAllowed: false,
@@ -89,7 +95,7 @@ describe('probeDocumentTargeting', () => {
 });
 
 describe('probeManualSendCausality', () => {
-  it('correlates one trusted manual click with exactly one visible user turn without sending', () => {
+  it('records a matching synthetic predicate without proving live causality', () => {
     const result = probeManualSendCausality({
       trustedManualClickCount: 1,
       clickTargetWasUniqueSendCandidate: true,
@@ -99,11 +105,46 @@ describe('probeManualSendCausality', () => {
     });
 
     expect(result).toMatchObject({
-      status: 'PROVEN',
+      status: 'UNPROVEN',
+      evidenceSource: 'SYNTHETIC_FIXTURE',
+      syntheticPredicateSatisfied: true,
       userTurnDelta: 1,
       actualBridgeClickAllowed: false,
       bridgePublicationObserved: false
     });
+  });
+
+  it('does not accept caller-supplied live provenance as proof', () => {
+    const unverifiedLiveClaim = {
+      trustedManualClickCount: 1,
+      clickTargetWasUniqueSendCandidate: true,
+      clickPrecededUserTurn: true,
+      userTurnCountBefore: 2,
+      userTurnCountAfter: 3,
+      evidenceSource: 'LIVE_OBSERVATION'
+    };
+    const result = probeManualSendCausality(
+      unverifiedLiveClaim as Parameters<typeof probeManualSendCausality>[0]
+    );
+
+    expect(result.status).toBe('UNPROVEN');
+    expect(result.evidenceSource).toBe('SYNTHETIC_FIXTURE');
+  });
+
+  it('does not accept a matching count when causal-order evidence is missing', () => {
+    const incompleteEvidence = {
+      trustedManualClickCount: 1,
+      clickTargetWasUniqueSendCandidate: true,
+      userTurnCountBefore: 2,
+      userTurnCountAfter: 3
+    };
+    const result = probeManualSendCausality(
+      incompleteEvidence as Parameters<typeof probeManualSendCausality>[0]
+    );
+
+    expect(result.status).toBe('BLOCKED');
+    expect(result.syntheticPredicateSatisfied).toBe(false);
+    expect(result.evidenceSource).toBe('SYNTHETIC_FIXTURE');
   });
 
   it.each([
