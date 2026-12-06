@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/gemini-dom-observation-v1.schema.json",
+  "title": "Synthetic Gemini DOM observation evidence",
+  "description": "Offline fixture contract only. It is not evidence of live Gemini behavior or successful completion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "evidenceSource",
+    "actualBridgeClickAllowed",
+    "conversation",
+    "completion",
+    "composer",
+    "documentTargeting",
+    "protocol",
+    "syntheticCases"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "evidenceSource": {
+      "const": "SYNTHETIC_FIXTURE"
+    },
+    "actualBridgeClickAllowed": {
+      "const": false
+    },
+    "conversation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "chatWindowCount",
+        "scrollerCount",
+        "userQueryCount",
+        "assistantResponseCount",
+        "domOrder",
+        "commonScroller",
+        "conversationIdentity",
+        "turnCausality"
+      ],
+      "properties": {
+        "chatWindowCount": { "type": "integer", "minimum": 0 },
+        "scrollerCount": { "type": "integer", "minimum": 0 },
+        "userQueryCount": { "type": "integer", "minimum": 0 },
+        "assistantResponseCount": { "type": "integer", "minimum": 0 },
+        "domOrder": {
+          "type": "array",
+          "items": { "enum": ["user-query", "model-response"] }
+        },
+        "commonScroller": { "type": "boolean" },
+        "conversationIdentity": { "const": "UNPROVEN" },
+        "turnCausality": { "const": "UNPROVEN" }
+      }
+    },
+    "completion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pendingResponseCount",
+        "stopCandidateCount",
+        "ariaBusyCount",
+        "newAssistantCount",
+        "codeBlockCount",
+        "state",
+        "normalCompletion"
+      ],
+      "properties": {
+        "pendingResponseCount": { "type": "integer", "minimum": 0 },
+        "stopCandidateCount": { "type": "integer", "minimum": 0 },
+        "ariaBusyCount": { "type": "integer", "minimum": 0 },
+        "newAssistantCount": { "type": "integer", "minimum": 0 },
+        "codeBlockCount": { "type": "integer", "minimum": 0 },
+        "state": { "enum": ["ACTIVE", "FINALIZING", "UNPROVEN"] },
+        "normalCompletion": { "const": false }
+      }
+    },
+    "composer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strictSelector",
+        "strictMatchCount",
+        "contenteditableCount",
+        "sendCandidates",
+        "sendControlStatus",
+        "stopCandidates",
+        "status",
+        "actionTaken"
+      ],
+      "properties": {
+        "strictSelector": {
+          "const": "rich-textarea [role=\"textbox\"][contenteditable=\"true\"]"
+        },
+        "strictMatchCount": { "type": "integer", "minimum": 0 },
+        "contenteditableCount": { "type": "integer", "minimum": 0 },
+        "sendCandidates": { "type": "integer", "minimum": 0 },
+        "sendControlStatus": { "enum": ["PROVEN", "BLOCKED", "UNPROVEN"] },
+        "stopCandidates": { "type": "integer", "minimum": 0 },
+        "status": { "enum": ["PROVEN", "BLOCKED", "UNPROVEN"] },
+        "actionTaken": { "const": false }
+      }
+    },
+    "documentTargeting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["documentId", "source", "status"],
+      "properties": {
+        "documentId": { "type": ["string", "null"] },
+        "source": { "enum": ["BROWSER_SENDER_METADATA", "UNPROVEN"] },
+        "status": { "enum": ["PROVEN", "UNPROVEN"] }
+      }
+    },
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "codeBlockCount",
+        "markerHitsInAttributes",
+        "markerFoundInHeader",
+        "explanatoryTextMixedWithCall",
+        "status"
+      ],
+      "properties": {
+        "codeBlockCount": { "type": "integer", "minimum": 0 },
+        "markerHitsInAttributes": { "type": "array", "items": { "type": "string" } },
+        "markerFoundInHeader": { "type": "boolean" },
+        "explanatoryTextMixedWithCall": { "type": "boolean" },
+        "status": { "enum": ["BLOCKED", "UNPROVEN"] }
+      }
+    },
+    "syntheticCases": {
+      "type": "array",
+      "minItems": 11,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["case", "expected"],
+        "properties": {
+          "case": { "type": "string", "minLength": 1 },
+          "expected": { "enum": ["BLOCKED", "UNPROVEN"] }
+        }
+      },
+      "default": [
+        { "case": "multiple-composers", "expected": "BLOCKED" },
+        { "case": "composer-absent", "expected": "BLOCKED" },
+        { "case": "ambiguous-user-assistant-order", "expected": "BLOCKED" },
+        { "case": "old-assistant-response", "expected": "UNPROVEN" },
+        { "case": "response-generation-in-progress", "expected": "UNPROVEN" },
+        { "case": "stop-gone-while-busy-remains", "expected": "UNPROVEN" },
+        { "case": "code-block-appears-mid-generation", "expected": "UNPROVEN" },
+        { "case": "explanation-mixed-with-tool-call", "expected": "BLOCKED" },
+        { "case": "language-marker-missing", "expected": "UNPROVEN" },
+        { "case": "conversation-identity-missing", "expected": "UNPROVEN" },
+        { "case": "browser-document-id-missing", "expected": "UNPROVEN" },
+        { "case": "unexpected-dom-drift", "expected": "BLOCKED" }
+      ]
+    }
+  }
+}
